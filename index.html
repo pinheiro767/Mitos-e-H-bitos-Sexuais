@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Game: O Laboratório do Conhecimento</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap');
+        
+        body {
+            box-sizing: border-box;
+            background: transparent;
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+            color: #333;
+            height: 100%;
+            min-height: 100vh;
+        }
+        
+        html {
+            height: 100%;
+        }
+        
+        #bubble-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; 
+            overflow: hidden;
+        }
+        .bubble {
+            position: absolute;
+            bottom: -100px; 
+            border-radius: 50%;
+            animation: float 25s linear infinite;
+        }
+        
+        @keyframes float {
+            from {
+                transform: translateY(0);
+            }
+            to {
+                transform: translateY(-110vh); 
+            }
+        }
+
+        .room-container {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            position: relative; 
+            overflow: hidden;
+        }
+
+        .treasure-chest {
+            cursor: pointer; 
+            transition: all 0.3s ease; 
+            text-align: center;
+            background: linear-gradient(145deg, #8B4513, #A0522D);
+            border: 3px solid #654321;
+            border-radius: 12px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            color: #FFD700; 
+            padding: 1rem;
+            min-width: 120px;
+            min-height: 100px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin: 0.5rem;
+        }
+        
+        .treasure-chest:hover {
+            transform: scale(1.05); 
+            filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.5));
+        }
+        
+        .treasure-chest.locked {
+            background: linear-gradient(145deg, #555, #777);
+            color: #999;
+            cursor: not-allowed;
+        }
+        
+        .treasure-chest.unlocked {
+            background: linear-gradient(145deg, #228B22, #32CD32);
+            animation: glow 2s infinite ease-in-out;
+        }
+        
+        .treasure-chest.opened {
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            color: #8B4513;
+        }
+        
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 8px 20px rgba(0,0,0,0.3), 0 0 20px rgba(34, 139, 34, 0.5); }
+            50% { box-shadow: 0 8px 20px rgba(0,0,0,0.3), 0 0 30px rgba(34, 139, 34, 0.8); }
+        }
+        
+        .chest-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+        }
+        
+        @media (max-width: 768px) {
+            .chest-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.5rem;
+                padding: 0.5rem;
+            }
+            
+            .treasure-chest {
+                min-width: 100px;
+                min-height: 80px;
+                padding: 0.75rem;
+                font-size: 0.9rem;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .chest-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .treasure-chest {
+                min-height: 70px;
+                padding: 0.5rem;
+                font-size: 0.8rem;
+            }
+        }
+        
+        .puzzle-piece {
+            background: linear-gradient(145deg, #4CAF50, #45a049);
+            border: 2px solid #2E7D32;
+            border-radius: 8px;
+            padding: 0.5rem;
+            margin: 0.25rem;
+            display: inline-block;
+            min-width: 60px;
+            text-align: center;
+            font-size: 0.8rem;
+            color: white;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            animation: pieceGlow 1s ease-in-out;
+        }
+        
+        @keyframes pieceGlow {
+            0% { transform: scale(0.8); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .key-item {
+            background: linear-gradient(145deg, #FFD700, #FFA500);
+            border: 2px solid #FF8C00;
+            border-radius: 8px;
+            padding: 0.5rem;
+            margin: 0.25rem;
+            display: inline-block;
+            min-width: 80px;
+            text-align: center;
+            font-size: 0.9rem;
+            color: #8B4513;
+            font-weight: bold;
+            box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4);
+            animation: keyShine 2s infinite ease-in-out;
+        }
+        
+        @keyframes keyShine {
+            0%, 100% { box-shadow: 0 4px 12px rgba(255, 215, 0, 0.4); }
+            50% { box-shadow: 0 4px 20px rgba(255, 215, 0, 0.8); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .flicker-effect {
+            animation: flicker 3s linear infinite alternate;
+            background: rgba(240, 240, 255, 0.95); 
+            color: #333;
+        }
+        @keyframes flicker {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.98; }
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+        
+        .info-bank-icon {
+            text-shadow: 0 0 10px rgba(0,0,0,0.2);
+            animation: pulse 2.5s infinite ease-in-out;
+            color: white; 
+            font-size: 2rem;
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 1000;
+            cursor: pointer;
+        }
+        
+        .typing-title {
+            font-family: 'Courier New', monospace;
+            color: #000;
+            font-weight: bold;
+            overflow: hidden;
+            border-right: 3px solid #000;
+            white-space: nowrap;
+            margin: 0 auto;
+            animation: typing 4s steps(40, end), blink-caret 0.75s step-end infinite;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+        
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #000; }
+        }
+        
+        .detective-item {
+            opacity: 0.8;
+            animation: detectiveFloat 4s ease-in-out infinite;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            z-index: 1;
+        }
+        
+        .magnifying-glass {
+            opacity: 0.7;
+            animation: magnifyPulse 3s ease-in-out infinite;
+            text-shadow: 0 0 8px rgba(255, 215, 0, 0.5);
+            cursor: pointer;
+            z-index: 1;
+            transition: all 0.3s ease;
+        }
+        
+        .magnifying-glass:hover {
+            opacity: 1;
+            transform: scale(1.2);
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+        
+        @keyframes detectiveFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            25% { transform: translateY(-10px) rotate(2deg); }
+            50% { transform: translateY(-5px) rotate(-1deg); }
+            75% { transform: translateY(-8px) rotate(1deg); }
+        }
+        
+        @keyframes magnifyPulse {
+            0%, 100% { transform: scale(1); opacity: 0.7; }
+            50% { transform: scale(1.1); opacity: 0.9; }
+        }
+        
+        .puzzle-modal { 
+            background: rgba(0,0,0,0.8); 
+            backdrop-filter: blur(10px); 
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            height: 100%;
+            transition: width 0.5s ease;
+        }
+        
+        /* Responsividade adicional */
+        @media (max-width: 768px) {
+            .room-container {
+                margin: 0.5rem;
+                padding: 1rem;
+            }
+            
+            .info-bank-icon {
+                font-size: 1.5rem;
+                top: 0.5rem;
+                right: 0.5rem;
+            }
+            
+            .detective-item {
+                font-size: 1.5rem !important;
+            }
+            
+            .magnifying-glass {
+                font-size: 1.2rem !important;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                padding: 0.25rem;
+            }
+            
+            .room-container {
+                margin: 0.25rem;
+                padding: 0.75rem;
+            }
+            
+            .detective-item {
+                font-size: 1.3rem !important;
+            }
+            
+            .magnifying-glass {
+                font-size: 1rem !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Container das Bolhas -->
+    <div id="bubble-container"></div>
+
+    <!-- Tela de Vídeo Introdutório -->
+    <div id="intro-screen" class="fixed inset-0 z-50 bg-black flex items-center justify-center">
+        <div class="relative w-full h-full max-w-4xl max-h-full">
+            <video id="intro-video" class="w-full h-full object-contain" autoplay controls>
+                <source src="intro_video.mp4" type="video/mp4">
+                <p class="text-white text-center">Seu navegador não suporta vídeo HTML5.</p>
+            </video>
+            
+            <!-- Botão Pular -->
+            <button id="skip-button" onclick="skipIntro()" 
+                    class="absolute top-4 right-4 bg-black bg-opacity-50 text-white px-4 py-2 rounded hover:bg-opacity-70 transition-all">
+                Pular Intro ⏭️
+            </button>
+            
+            <!-- Indicador de Carregamento -->
+            <div id="loading-indicator" class="absolute inset-0 flex items-center justify-center bg-black">
+                <div class="text-white text-center">
+                    <div class="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4"></div>
+                    <p class="text-xl">Carregando vídeo...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Interface Principal -->
+    <main id="game-main" class="min-h-full p-4 hidden">
+        <!-- Header com Progresso -->
+        <header class="mb-6">
+            <div class="room-container rounded-lg p-4 mb-4">
+                <h1 class="text-3xl text-center mb-4 typing-title">🧪 Laboratório do Conhecimento</h1>
+                <div class="progress-bar h-4 mb-2">
+                    <div id="progress-fill" class="progress-fill h-full" style="width: 0%"></div>
+                </div>
+                <p class="text-white text-center text-sm">Progresso: <span id="progress-text">0/5 estações resolvidas</span></p>
+            </div>
+        </header>
+
+        <!-- Sala Principal -->
+        <section class="room-container rounded-lg mb-6 relative">
+            <h2 class="text-2xl font-bold text-white text-center p-4 mb-4">🏛️ Câmara dos Baús Sequenciais</h2>
+            
+            <!-- Emoções de Detetive Espalhadas -->
+            <div class="detective-emotions">
+                <div class="detective-item" style="position: absolute; top: 10%; left: 5%; font-size: 2rem;">🤔</div>
+                <div class="detective-item" style="position: absolute; top: 15%; right: 8%; font-size: 1.8rem;">🧐</div>
+                <div class="detective-item" style="position: absolute; bottom: 25%; left: 12%; font-size: 2.2rem;">😮</div>
+                <div class="detective-item" style="position: absolute; top: 30%; left: 45%; font-size: 1.9rem;">🤨</div>
+                <div class="detective-item" style="position: absolute; bottom: 15%; right: 15%; font-size: 2rem;">😯</div>
+                <div class="detective-item" style="position: absolute; top: 25%; left: 75%; font-size: 1.7rem;">🤓</div>
+                <div class="detective-item" style="position: absolute; bottom: 35%; left: 35%; font-size: 2.1rem;">😲</div>
+                <div class="detective-item" style="position: absolute; top: 45%; right: 25%; font-size: 1.8rem;">🕵️</div>
+            </div>
+            
+            <!-- Lupas com Órgãos do Corpo Humano -->
+            <div class="magnifying-glasses">
+                <div class="magnifying-glass" style="position: absolute; top: 8%; left: 25%; font-size: 1.5rem;" title="Sistema Reprodutor">🔍🫀</div>
+                <div class="magnifying-glass" style="position: absolute; top: 20%; right: 30%; font-size: 1.4rem;" title="Sistema Nervoso">🔍🧠</div>
+                <div class="magnifying-glass" style="position: absolute; bottom: 20%; left: 8%; font-size: 1.6rem;" title="Sistema Hormonal">🔍🫁</div>
+                <div class="magnifying-glass" style="position: absolute; top: 35%; left: 15%; font-size: 1.3rem;" title="Sistema Reprodutor Feminino">🔍🫃</div>
+                <div class="magnifying-glass" style="position: absolute; bottom: 30%; right: 10%; font-size: 1.5rem;" title="Sistema Endócrino">🔍🦴</div>
+                <div class="magnifying-glass" style="position: absolute; top: 50%; left: 65%; font-size: 1.4rem;" title="Sistema Circulatório">🔍❤️</div>
+                <div class="magnifying-glass" style="position: absolute; bottom: 40%; left: 55%; font-size: 1.3rem;" title="Sistema Digestivo">🔍🫄</div>
+            </div>
+            
+            <div class="chest-grid">
+                <!-- Baú 1 - Puberdade (Sempre disponível) -->
+                <div class="treasure-chest unlocked" id="chest1" onclick="openChest('chest1')">
+                    <div class="text-3xl mb-2">📚</div>
+                    <div class="font-bold">Baú da Puberdade</div>
+                    <div class="text-sm opacity-80">🔓 Disponível</div>
+                </div>
+                
+                <!-- Baú 2 - Cenários (Bloqueado até completar Baú 1) -->
+                <div class="treasure-chest locked" id="chest2" onclick="openChest('chest2')">
+                    <div class="text-3xl mb-2">🔒</div>
+                    <div class="font-bold">Baú dos Cenários</div>
+                    <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                </div>
+                
+                <!-- Baú 3 - Risco (Bloqueado até completar Baú 2) -->
+                <div class="treasure-chest locked" id="chest3" onclick="openChest('chest3')">
+                    <div class="text-3xl mb-2">🔒</div>
+                    <div class="font-bold">Baú de Risco</div>
+                    <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                </div>
+                
+                <!-- Baú 4 - IST (Bloqueado até completar Baú 3) -->
+                <div class="treasure-chest locked" id="chest4" onclick="openChest('chest4')">
+                    <div class="text-3xl mb-2">🔒</div>
+                    <div class="font-bold">Baú das IST</div>
+                    <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                </div>
+                
+                <!-- Baú 5 - Preservativo (Bloqueado até completar Baú 4) -->
+                <div class="treasure-chest locked" id="chest5" onclick="openChest('chest5')">
+                    <div class="text-3xl mb-2">🔒</div>
+                    <div class="font-bold">Baú Preservativo</div>
+                    <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                </div>
+                
+                <!-- Porta Final (Bloqueada até completar todos os baús) -->
+                <div class="treasure-chest locked" id="finalDoor" onclick="openFinalDoor()">
+                    <div class="text-3xl mb-2">🚪</div>
+                    <div class="font-bold">Porta de Saída</div>
+                    <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Banco de Informações -->
+        <div class="info-bank-icon" onclick="toggleInfoBank()">
+            ℹ️
+        </div>
+
+        <!-- Inventário -->
+        <section class="room-container rounded-lg p-4 mb-6">
+            <h3 class="text-white font-semibold mb-2">🧩 Peças do Quebra-Cabeça:</h3>
+            <div id="inventory" class="min-h-[60px] flex flex-wrap items-center">
+                <span class="text-white text-sm opacity-70">Responda perguntas para coletar peças e chaves...</span>
+            </div>
+        </section>
+
+        <!-- Diário de Descobertas -->
+        <section class="room-container rounded-lg p-4 flicker-effect">
+            <h3 class="font-semibold mb-2">📖 Diário de Descobertas:</h3>
+            <div id="diary" class="text-sm space-y-2 max-h-32 overflow-y-auto">
+                <p>🔍 Você acordou numa câmara com baús sequenciais. Abra cada baú respondendo perguntas para coletar peças e chaves!</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Enigmas -->
+    <div id="puzzle-modal" class="puzzle-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="room-container rounded-lg p-6 max-w-md w-full">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="puzzle-title" class="text-xl font-bold text-white"></h3>
+                <button onclick="closePuzzle()" class="text-white text-2xl hover:text-red-400">&times;</button>
+            </div>
+            <div id="puzzle-content" class="text-white mb-4"></div>
+            <div id="puzzle-input" class="mb-4"></div>
+            <button id="puzzle-submit" onclick="checkAnswer()" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 rounded transition-colors">
+                Verificar Resposta
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal do Banco de Informações -->
+    <div id="info-modal" class="puzzle-modal fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="room-container rounded-lg p-6 max-w-lg w-full max-h-96 overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-white">📚 Banco de Informações</h3>
+                <button onclick="toggleInfoBank()" class="text-white text-2xl hover:text-red-400">&times;</button>
+            </div>
+            <div class="text-white space-y-3 text-sm">
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🧑‍💻 Puberdade:</strong>
+                    <p class="mt-2"><strong>P:</strong> Eu choro por coisas bobas ou sinto raiva sem motivo. É só frescura?</p>
+                    <p class="mt-1"><strong>R:</strong> Não é frescura! São mudanças hormonais que afetam o humor. É normal sentir emoções intensas.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🛡️ Preservativos:</strong>
+                    <p class="mt-2"><strong>P:</strong> Qual o erro mais comum ao usar um preservativo masculino?</p>
+                    <p class="mt-1"><strong>R:</strong> Não retirar o ar da ponta antes de desenrolar. Isso cria uma bolha que pode fazer o preservativo estourar. Aperte suavemente a ponta antes de colocar.</p>
+                    <p class="mt-2"><strong>P:</strong> Por quanto tempo posso guardar um preservativo na carteira?</p>
+                    <p class="mt-1"><strong>R:</strong> O calor e fricção podem danificar o látex. Guarde em local fresco, seco e protegido, sempre verificando o prazo de validade.</p>
+                    <p class="mt-2"><strong>P:</strong> Existem preservativos para diferentes tamanhos?</p>
+                    <p class="mt-1"><strong>R:</strong> Sim! Existem preservativos com diâmetros diferentes para garantir conforto a todos os tamanhos. Verifique a informação na embalagem.</p>
+                    <p class="mt-2"><strong>P:</strong> Devo usar camisinha para sexo oral?</p>
+                    <p class="mt-1"><strong>R:</strong> Sim! ISTs podem ser transmitidas se houver ferimentos na boca. Existem preservativos com sabores para tornar mais agradável.</p>
+                    <p class="mt-2"><strong>P:</strong> O lubrificante só serve para sexo anal?</p>
+                    <p class="mt-1"><strong>R:</strong> Não! Lubrificação aumenta o prazer, facilita a penetração e diminui o atrito durante a masturbação masculina e feminina.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>👩‍🔬 Higiene e Cenários:</strong>
+                    <p class="mt-2"><strong>P:</strong> Qual o sentido correto de se limpar no banheiro?</p>
+                    <p class="mt-1"><strong>R:</strong> SEMPRE de frente para trás (da vulva em direção ao ânus), para evitar levar bactérias do ânus para a uretra. Esta é uma das principais formas de prevenir Infecções do Trato Urinário (ITU).</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🛡️ Preservativo Feminino:</strong>
+                    <p class="mt-2"><strong>P:</strong> Para que serve o anel externo do preservativo feminino?</p>
+                    <p class="mt-1"><strong>R:</strong> Serve para manter o preservativo no lugar fora da vagina, cobrindo a vulva/área externa. É usado para guiar a inserção e remoção.</p>
+                    <p class="mt-2"><strong>P:</strong> Qual a principal vantagem do preservativo feminino?</p>
+                    <p class="mt-1"><strong>R:</strong> Dar à mulher autonomia e controle sobre a proteção durante o sexo.</p>
+                    <p class="mt-2"><strong>P:</strong> Quanto tempo antes do sexo posso colocar?</p>
+                    <p class="mt-1"><strong>R:</strong> Pode ser inserido até 8 horas antes da relação, aumentando conveniência e espontaneidade.</p>
+                    <p class="mt-2"><strong>P:</strong> Como introduzir na vagina?</p>
+                    <p class="mt-1"><strong>R:</strong> Aperte o anel interno com os dedos e insira como um absorvente interno. Posicione o anel externo cobrindo toda a vulva.</p>
+                    <p class="mt-2"><strong>P:</strong> Onde encontrar preservativo feminino?</p>
+                    <p class="mt-1"><strong>R:</strong> Gratuitamente na UPA do seu bairro (ao lado da cesta de preservativos masculinos) ou em farmácias.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🛡️ Uso Correto de Preservativos:</strong>
+                    <p class="mt-2"><strong>P:</strong> Qual o erro mais bobo que pode estragar as camisinhas antes de usar?</p>
+                    <p class="mt-1"><strong>R:</strong> Rasgar a embalagem com os dentes ou unhas. Um microfuro invisível já anula a proteção. Use sempre os dedos na borda serrilhada.</p>
+                    <p class="mt-2"><strong>P:</strong> Como saber o lado certo para desenrolar a camisinha masculina?</p>
+                    <p class="mt-1"><strong>R:</strong> O lado certo tem a borda para fora, como um pequeno chapéu. Se não desenrolar facilmente, está do lado errado. Se tocou no pênis do lado errado, jogue fora!</p>
+                    <p class="mt-2"><strong>P:</strong> Por que apertar a pontinha antes de desenrolar?</p>
+                    <p class="mt-1"><strong>R:</strong> A pontinha é o reservatório do esperma. Se não tirar o ar, a pressão pode fazer o preservativo estourar na ejaculação.</p>
+                    <p class="mt-2"><strong>P:</strong> Preciso desenrolar até a base?</p>
+                    <p class="mt-1"><strong>R:</strong> Sim, totalmente! A camisinha só protege se cobrir o pênis inteiro. A borda na base ajuda a prender o esperma.</p>
+                    <p class="mt-2"><strong>P:</strong> Como tirar sem vazar?</p>
+                    <p class="mt-1"><strong>R:</strong> Seja rápido após a ejaculação: segure a borda na base, retire devagar e jogue no lixo (nunca no vaso).</p>
+                    <p class="mt-2"><strong>P:</strong> Posso colocar a camisinha feminina com antecedência?</p>
+                    <p class="mt-1"><strong>R:</strong> Sim! Pode ser colocada horas antes. O anel maior fica fora cobrindo a entrada, o menor bem fundo dentro.</p>
+                    <p class="mt-2"><strong>P:</strong> Como garantir que o pênis entre dentro da camisinha feminina?</p>
+                    <p class="mt-1"><strong>R:</strong> O anel externo funciona como guia. Use lubrificante à base de água para evitar que escorregue para o lado.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🚧 Métodos de Barreira:</strong>
+                    <p class="mt-2"><strong>P:</strong> Além das camisinhas, quais outros métodos de barreira existem?</p>
+                    <p class="mt-1"><strong>R:</strong> O diafragma é outro método de barreira. Para ser seguro, precisa ser usado com gel espermicida.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🚨 Contracepção de Emergência:</strong>
+                    <p class="mt-2"><strong>P:</strong> O que é a pílula do dia seguinte?</p>
+                    <p class="mt-1"><strong>R:</strong> É um contraceptivo de emergência para casos pontuais de falha ou ausência de outro método.</p>
+                    <p class="mt-2"><strong>P:</strong> Pode ser usada como método regular?</p>
+                    <p class="mt-1"><strong>R:</strong> Não! Sua eficácia é menor que a pílula diária e a dose hormonal é muito elevada.</p>
+                    <p class="mt-2"><strong>P:</strong> Quando tomar a pílula do dia seguinte?</p>
+                    <p class="mt-1"><strong>R:</strong> Quando o preservativo rasga ou estoura. Lembre-se: uma visita ao ginecologista é sempre importante.</p>
+                    <p class="mt-2"><strong>P:</strong> Como age no corpo?</p>
+                    <p class="mt-1"><strong>R:</strong> Dificulta a movimentação do espermatozoide no útero e inibe/atrasa a ovulação, impedindo a fecundação.</p>
+                    <p class="mt-2"><strong>P:</strong> Tem efeitos colaterais?</p>
+                    <p class="mt-1"><strong>R:</strong> Sim, devido à alta carga hormonal: dores nas mamas e barriga, diarreia, vômito, sangramento vaginal e atrasos menstruais.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🦠 IST e Preservativo:</strong>
+                    <p class="mt-2"><strong>P:</strong> Existe alguma IST que o preservativo não protege totalmente?</p>
+                    <p class="mt-1"><strong>R:</strong> Sim. O preservativo protege as áreas que cobre, mas IST como HPV e Herpes Genital podem ser transmitidas pelo contato com áreas infectadas não cobertas pelo preservativo.</p>
+                    <p class="mt-2"><strong>P:</strong> Se uma pessoa não tem sintomas visíveis de IST, significa que não tem a infecção?</p>
+                    <p class="mt-1"><strong>R:</strong> Não. Muitas IST (como Clamídia e HPV) podem ser assintomáticas durante muito tempo, tornando os testes e o uso de preservativo essenciais.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🔍 Mitos e Verdades:</strong>
+                    <p class="mt-2"><strong>P:</strong> A ducha vaginal após a relação sexual previne gravidez e IST?</p>
+                    <p class="mt-1"><strong>R:</strong> MITO. A ducha pode empurrar bactérias para dentro do colo do útero e desequilibrar a flora vaginal, aumentando o risco de infecções.</p>
+                    <p class="mt-2"><strong>P:</strong> Sexo não pode acontecer durante a menstruação?</p>
+                    <p class="mt-1"><strong>R:</strong> MITO. É seguro com consentimento mútuo e higiene. Pode aliviar cólicas e melhorar o humor, mas preservativos são fundamentais.</p>
+                    <p class="mt-2"><strong>P:</strong> Durante a menstruação não tem risco de engravidar?</p>
+                    <p class="mt-1"><strong>R:</strong> MITO. Embora o risco seja menor, a gravidez ainda é possível, especialmente com ciclos irregulares.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🛡️ Contracepção:</strong>
+                    <p class="mt-2"><strong>P:</strong> Qual é o único método contraceptivo que oferece proteção contra a maioria das IST?</p>
+                    <p class="mt-1"><strong>R:</strong> O preservativo (feminino ou masculino) oferece dupla proteção: contra gravidez e contra a maioria das IST.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🤝 Consentimento:</strong>
+                    <p class="mt-2"><strong>P:</strong> O que significa 'Consentimento Contínuo'?</p>
+                    <p class="mt-1"><strong>R:</strong> Significa que o consentimento deve ser dado e confirmado em cada etapa da atividade sexual, podendo ser retirado a qualquer momento.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>🏳️‍🌈 Orientação Sexual:</strong>
+                    <p class="mt-2"><strong>P:</strong> Qual a diferença entre Orientação Sexual e Identidade de Gênero?</p>
+                    <p class="mt-1"><strong>R:</strong> Orientação Sexual é a atração por outras pessoas. Identidade de Gênero é o sentido interno de ser homem, mulher, ambos, nenhum ou outro gênero.</p>
+                    <p class="mt-2"><strong>P:</strong> Diferença entre heterossexual e homossexual?</p>
+                    <p class="mt-1"><strong>R:</strong> Heterossexual: atração pelo gênero oposto. Homossexual: atração pelo mesmo gênero.</p>
+                    <p class="mt-2"><strong>P:</strong> Diferença entre bissexual e assexual?</p>
+                    <p class="mt-1"><strong>R:</strong> Bissexual: atração por mais de um gênero. Assexual: falta de atração sexual.</p>
+                </div>
+                <div class="bg-white bg-opacity-10 p-3 rounded">
+                    <strong>⚠️ Perguntas de Risco:</strong>
+                    <p class="mt-2"><strong>P:</strong> É seguro usar dois preservativos ao mesmo tempo para maior proteção?</p>
+                    <p class="mt-1"><strong>R:</strong> FALSO. Usar dois preservativos aumenta o atrito entre eles, fazendo com que ambos se rasguem mais facilmente. Use sempre apenas um.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Estado do jogo
+        let gameState = {
+            openedChests: new Set(),
+            inventory: [],
+            currentChest: null,
+            chestProgress: {
+                chest1: { pieces: 0, totalPieces: 3, hasKey: false },
+                chest2: { pieces: 0, totalPieces: 3, hasKey: false },
+                chest3: { pieces: 0, totalPieces: 3, hasKey: false },
+                chest4: { pieces: 0, totalPieces: 3, hasKey: false },
+                chest5: { pieces: 0, totalPieces: 3, hasKey: false }
+            }
+        };
+
+        // Definição dos baús e perguntas
+        const chests = {
+            chest1: {
+                title: '📚 Baú da Puberdade',
+                description: 'Um baú antigo com símbolos de crescimento. Dentro há pergaminhos sobre as mudanças da adolescência.',
+                questions: [
+                    {
+                        question: 'Eu choro por coisas bobas ou sinto raiva sem motivo. É só frescura?',
+                        options: ['Verdadeiro, é frescura.', 'Falso, são mudanças hormonais normais.'],
+                        answer: 1,
+                        piece: '🧩 Peça Hormonal'
+                    },
+                    {
+                        question: 'Durante a puberdade, é normal ter mudanças de humor frequentes?',
+                        options: ['Não, isso indica problema.', 'Sim, é parte do desenvolvimento.'],
+                        answer: 1,
+                        piece: '🧩 Peça Emocional'
+                    },
+                    {
+                        question: 'As mudanças físicas da puberdade acontecem na mesma idade para todos?',
+                        options: ['Sim, sempre aos 12 anos.', 'Não, varia entre 8-16 anos.'],
+                        answer: 1,
+                        piece: '🧩 Peça Desenvolvimento'
+                    }
+                ],
+                key: '🗝️ Chave dos Cenários'
+            },
+            chest2: {
+                title: '👩‍🔬 Baú dos Cenários',
+                description: 'Um baú com instrumentos de laboratório. Contém situações práticas de higiene e cuidados.',
+                questions: [
+                    {
+                        question: 'Qual o sentido correto para se limpar no banheiro?',
+                        options: ['De trás para frente.', 'De frente para trás.'],
+                        answer: 1,
+                        piece: '🧩 Peça Higiene'
+                    },
+                    {
+                        question: 'É necessário lavar as mãos antes e depois de usar o banheiro?',
+                        options: ['Só depois é suficiente.', 'Sim, antes e depois sempre.'],
+                        answer: 1,
+                        piece: '🧩 Peça Limpeza'
+                    },
+                    {
+                        question: 'Durante a menstruação, quantas vezes devo trocar o absorvente?',
+                        options: ['Uma vez por dia.', 'A cada 3-4 horas ou quando necessário.'],
+                        answer: 1,
+                        piece: '🧩 Peça Cuidado'
+                    }
+                ],
+                key: '🗝️ Chave de Risco'
+            },
+            chest3: {
+                title: '⚠️ Baú de Risco',
+                description: 'Um baú com sinais de alerta. Contém informações sobre comportamentos de risco.',
+                questions: [
+                    {
+                        question: 'É seguro usar dois preservativos ao mesmo tempo?',
+                        options: ['Sim, oferece proteção dupla.', 'Não, aumenta o risco de rompimento.'],
+                        answer: 1,
+                        piece: '🧩 Peça Segurança'
+                    },
+                    {
+                        question: 'Posso compartilhar lâminas de barbear com amigos?',
+                        options: ['Sim, se lavar bem.', 'Não, risco de transmitir doenças.'],
+                        answer: 1,
+                        piece: '🧩 Peça Prevenção'
+                    },
+                    {
+                        question: 'É seguro fazer tatuagem em qualquer lugar?',
+                        options: ['Sim, é só arte.', 'Não, deve ser em local licenciado.'],
+                        answer: 1,
+                        piece: '🧩 Peça Responsabilidade'
+                    }
+                ],
+                key: '🗝️ Chave das IST'
+            },
+            chest4: {
+                title: '🦠 Baú das IST',
+                description: 'Um baú com amostras científicas. Contém conhecimento sobre infecções sexualmente transmissíveis.',
+                questions: [
+                    {
+                        question: 'Se não há sintomas visíveis, significa que não há IST?',
+                        options: ['Sim, sem sintomas = sem doença.', 'Não, muitas IST são assintomáticas.'],
+                        answer: 1,
+                        piece: '🧩 Peça Diagnóstico'
+                    },
+                    {
+                        question: 'O preservativo protege contra todas as IST?',
+                        options: ['Sim, 100% de proteção.', 'Protege a maioria, mas não todas.'],
+                        answer: 1,
+                        piece: '🧩 Peça Proteção'
+                    },
+                    {
+                        question: 'É possível ter mais de uma IST ao mesmo tempo?',
+                        options: ['Não, o corpo só pega uma.', 'Sim, é possível ter múltiplas IST.'],
+                        answer: 1,
+                        piece: '🧩 Peça Conhecimento'
+                    }
+                ],
+                key: '🗝️ Chave Preservativo'
+            },
+            chest5: {
+                title: '🛡️ Baú Preservativo',
+                description: 'Um baú dourado com métodos de proteção. Contém o conhecimento final sobre uso correto.',
+                questions: [
+                    {
+                        question: 'Qual erro pode estragar preservativos antes do uso?',
+                        options: ['Guardar no frio.', 'Rasgar embalagem com dentes.'],
+                        answer: 1,
+                        piece: '🧩 Peça Cuidado'
+                    },
+                    {
+                        question: 'Por que apertar a ponta do preservativo masculino?',
+                        options: ['Para ficar mais bonito.', 'Para tirar o ar e evitar rompimento.'],
+                        answer: 1,
+                        piece: '🧩 Peça Técnica'
+                    },
+                    {
+                        question: 'O preservativo feminino pode ser colocado horas antes?',
+                        options: ['Não, só na hora.', 'Sim, até 8 horas antes.'],
+                        answer: 1,
+                        piece: '🧩 Peça Autonomia'
+                    }
+                ],
+                key: '🗝️ Chave da Porta Final'
+            }
+        };
+
+        // Controle do vídeo introdutório
+        function initIntroVideo() {
+            const video = document.getElementById('intro-video');
+            const loadingIndicator = document.getElementById('loading-indicator');
+            const skipButton = document.getElementById('skip-button');
+            
+            // Quando o vídeo pode ser reproduzido
+            video.addEventListener('canplay', function() {
+                loadingIndicator.style.display = 'none';
+                skipButton.style.display = 'block';
+            });
+            
+            // Quando o vídeo termina
+            video.addEventListener('ended', function() {
+                startGame();
+            });
+            
+            // Se houver erro no carregamento
+            video.addEventListener('error', function() {
+                console.log('Erro ao carregar vídeo, iniciando jogo diretamente');
+                startGame();
+            });
+            
+            // Timeout de segurança (10 segundos)
+            setTimeout(() => {
+                if (document.getElementById('intro-screen').style.display !== 'none') {
+                    console.log('Timeout do vídeo, iniciando jogo');
+                    startGame();
+                }
+            }, 10000);
+        }
+        
+        // Pular introdução
+        function skipIntro() {
+            startGame();
+        }
+        
+        // Iniciar o jogo
+        function startGame() {
+            document.getElementById('intro-screen').style.display = 'none';
+            document.getElementById('game-main').classList.remove('hidden');
+            init();
+        }
+
+        // Inicialização
+        function init() {
+            createBubbles();
+            updateProgress();
+            updateChestStates();
+        }
+
+        // Criar bolhas coloridas animadas
+        function createBubbles() {
+            const container = document.getElementById('bubble-container');
+            const colors = [
+                'rgba(255, 182, 193, 0.3)', // Rosa claro
+                'rgba(173, 216, 230, 0.3)', // Azul claro
+                'rgba(144, 238, 144, 0.3)', // Verde claro
+                'rgba(255, 218, 185, 0.3)', // Pêssego
+                'rgba(221, 160, 221, 0.3)', // Ameixa claro
+                'rgba(255, 255, 224, 0.3)'  // Amarelo claro
+            ];
+            
+            function createBubble() {
+                const bubble = document.createElement('div');
+                bubble.className = 'bubble';
+                
+                const size = Math.random() * 60 + 20;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                
+                bubble.style.width = size + 'px';
+                bubble.style.height = size + 'px';
+                bubble.style.left = Math.random() * 100 + '%';
+                bubble.style.backgroundColor = color;
+                bubble.style.animationDuration = (Math.random() * 10 + 15) + 's';
+                bubble.style.animationDelay = Math.random() * 5 + 's';
+                
+                container.appendChild(bubble);
+                
+                setTimeout(() => {
+                    if (bubble.parentNode) {
+                        bubble.remove();
+                    }
+                }, 30000);
+            }
+            
+            // Criar bolhas periodicamente
+            setInterval(createBubble, 2000);
+            
+            // Criar algumas bolhas iniciais
+            for (let i = 0; i < 8; i++) {
+                setTimeout(createBubble, i * 300);
+            }
+        }
+
+        // Atualizar estados dos baús
+        function updateChestStates() {
+            // Baú 1 sempre disponível
+            const chest1 = document.getElementById('chest1');
+            if (!gameState.openedChests.has('chest1')) {
+                chest1.className = 'treasure-chest unlocked';
+                chest1.innerHTML = `
+                    <div class="text-3xl mb-2">📚</div>
+                    <div class="font-bold">Baú da Puberdade</div>
+                    <div class="text-sm opacity-80">🔓 Disponível</div>
+                `;
+            }
+            
+            // Baús 2-5 dependem do anterior
+            const chestOrder = ['chest2', 'chest3', 'chest4', 'chest5'];
+            const chestNames = ['Cenários', 'Risco', 'IST', 'Preservativo'];
+            const chestIcons = ['👩‍🔬', '⚠️', '🦠', '🛡️'];
+            
+            chestOrder.forEach((chestId, index) => {
+                const chest = document.getElementById(chestId);
+                const prevChestId = index === 0 ? 'chest1' : chestOrder[index - 1];
+                const canUnlock = gameState.chestProgress[prevChestId].hasKey;
+                
+                if (gameState.openedChests.has(chestId)) {
+                    chest.className = 'treasure-chest opened';
+                    chest.innerHTML = `
+                        <div class="text-3xl mb-2">${chestIcons[index]}</div>
+                        <div class="font-bold">Baú ${chestNames[index]}</div>
+                        <div class="text-sm opacity-80">✅ Completo</div>
+                    `;
+                } else if (canUnlock) {
+                    chest.className = 'treasure-chest unlocked';
+                    chest.innerHTML = `
+                        <div class="text-3xl mb-2">${chestIcons[index]}</div>
+                        <div class="font-bold">Baú ${chestNames[index]}</div>
+                        <div class="text-sm opacity-80">🔓 Disponível</div>
+                    `;
+                } else {
+                    chest.className = 'treasure-chest locked';
+                    chest.innerHTML = `
+                        <div class="text-3xl mb-2">🔒</div>
+                        <div class="font-bold">Baú ${chestNames[index]}</div>
+                        <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                    `;
+                }
+            });
+            
+            // Porta final
+            const finalDoor = document.getElementById('finalDoor');
+            const allChestsComplete = gameState.chestProgress.chest5.hasKey;
+            
+            if (allChestsComplete) {
+                finalDoor.className = 'treasure-chest unlocked';
+                finalDoor.innerHTML = `
+                    <div class="text-3xl mb-2">🚪</div>
+                    <div class="font-bold">Porta de Saída</div>
+                    <div class="text-sm opacity-80">🔓 Disponível</div>
+                `;
+            } else {
+                finalDoor.className = 'treasure-chest locked';
+                finalDoor.innerHTML = `
+                    <div class="text-3xl mb-2">🔒</div>
+                    <div class="font-bold">Porta de Saída</div>
+                    <div class="text-sm opacity-80">🔐 Bloqueado</div>
+                `;
+            }
+        }
+
+        // Abrir baú
+        function openChest(chestId) {
+            // Verificar se o baú pode ser aberto
+            if (chestId !== 'chest1') {
+                const chestNumber = parseInt(chestId.replace('chest', ''));
+                const prevChestId = `chest${chestNumber - 1}`;
+                
+                if (!gameState.chestProgress[prevChestId].hasKey) {
+                    addToDiary(`🔒 Você precisa completar o baú anterior primeiro!`);
+                    return;
+                }
+            }
+            
+            if (gameState.openedChests.has(chestId)) {
+                addToDiary(`✅ Você já completou este baú!`);
+                return;
+            }
+
+            gameState.currentChest = chestId;
+            const chest = chests[chestId];
+            const progress = gameState.chestProgress[chestId];
+            
+            if (progress.pieces < progress.totalPieces) {
+                // Mostrar próxima pergunta
+                const currentQuestion = chest.questions[progress.pieces];
+                
+                document.getElementById('puzzle-title').textContent = chest.title;
+                document.getElementById('puzzle-content').innerHTML = `
+                    <p class="mb-3">${chest.description}</p>
+                    <p class="font-semibold mb-2">Pergunta ${progress.pieces + 1}/${progress.totalPieces}:</p>
+                    <p class="font-semibold">${currentQuestion.question}</p>
+                `;
+                
+                // Criar opções múltipla escolha
+                const inputDiv = document.getElementById('puzzle-input');
+                inputDiv.innerHTML = currentQuestion.options.map((option, index) => `
+                    <label class="flex items-center space-x-2 mb-2 cursor-pointer">
+                        <input type="radio" name="puzzle-option" value="${index}" class="text-blue-600">
+                        <span class="text-white">${option}</span>
+                    </label>
+                `).join('');
+                
+                document.getElementById('puzzle-modal').classList.remove('hidden');
+            }
+        }
+
+        // Fechar modal
+        function closePuzzle() {
+            document.getElementById('puzzle-modal').classList.add('hidden');
+            gameState.currentChest = null;
+        }
+
+        // Verificar resposta
+        function checkAnswer() {
+            if (gameState.currentChest === 'finalDoor') {
+                // Lógica da porta final
+                const input = document.getElementById('code-input');
+                const userAnswer = input.value.trim();
+                
+                if (userAnswer === '12345') { // Código baseado no número de baús completados
+                    setTimeout(showVictory, 1000);
+                    closePuzzle();
+                } else {
+                    const container = document.getElementById('puzzle-input');
+                    container.classList.add('shake');
+                    addToDiary(`❌ Código incorreto. Tente novamente!`);
+                    
+                    setTimeout(() => {
+                        container.classList.remove('shake');
+                    }, 500);
+                }
+                return;
+            }
+
+            const chest = chests[gameState.currentChest];
+            const progress = gameState.chestProgress[gameState.currentChest];
+            const currentQuestion = chest.questions[progress.pieces];
+            
+            const selectedOption = document.querySelector('input[name="puzzle-option"]:checked');
+            if (!selectedOption) {
+                addToDiary(`❌ Por favor, selecione uma opção!`);
+                return;
+            }
+            
+            const userAnswer = parseInt(selectedOption.value);
+            const isCorrect = userAnswer === currentQuestion.answer;
+
+            if (isCorrect) {
+                // Resposta correta - adicionar peça
+                progress.pieces++;
+                gameState.inventory.push(currentQuestion.piece);
+                addToDiary(`✅ Correto! Você ganhou: ${currentQuestion.piece}`);
+                
+                if (progress.pieces >= progress.totalPieces) {
+                    // Baú completo - dar chave
+                    progress.hasKey = true;
+                    gameState.inventory.push(chest.key);
+                    gameState.openedChests.add(gameState.currentChest);
+                    addToDiary(`🎉 Baú completo! Você ganhou: ${chest.key}`);
+                    
+                    updateChestStates();
+                    closePuzzle();
+                } else {
+                    // Mais perguntas restantes
+                    closePuzzle();
+                    setTimeout(() => openChest(gameState.currentChest), 500);
+                }
+                
+                updateInventory();
+                updateProgress();
+                
+            } else {
+                // Resposta incorreta
+                const container = document.getElementById('puzzle-input');
+                container.classList.add('shake');
+                addToDiary(`❌ Resposta incorreta. Tente novamente!`);
+                
+                setTimeout(() => {
+                    container.classList.remove('shake');
+                }, 500);
+            }
+        }
+
+        // Abrir porta final
+        function openFinalDoor() {
+            if (!gameState.chestProgress.chest5.hasKey) {
+                addToDiary(`🔒 Você precisa completar todos os 5 baús primeiro!`);
+                return;
+            }
+
+            gameState.currentChest = 'finalDoor';
+            
+            document.getElementById('puzzle-title').textContent = '🚪 Porta de Saída Final';
+            document.getElementById('puzzle-content').innerHTML = `
+                <p class="mb-3">A porta dourada brilha diante de você. Um teclado numérico aguarda o código final.</p>
+                <p class="font-semibold">Digite o código de 5 dígitos para escapar:</p>
+            `;
+            
+            // Criar campo de entrada para código
+            const inputDiv = document.getElementById('puzzle-input');
+            inputDiv.innerHTML = `
+                <input type="text" id="code-input" class="w-full p-2 border rounded text-black text-center text-2xl" 
+                       placeholder="12345" maxlength="5" onkeypress="handleEnterKey(event)">
+                <p class="text-sm text-yellow-300 mt-2">💡 Dica: O código é a sequência dos baús que você completou!</p>
+            `;
+            
+            document.getElementById('puzzle-modal').classList.remove('hidden');
+            document.getElementById('code-input').focus();
+        }
+
+        // Lidar com tecla Enter
+        function handleEnterKey(event) {
+            if (event.key === 'Enter') {
+                checkAnswer();
+            }
+        }
+
+        // Atualizar inventário
+        function updateInventory() {
+            const inventory = document.getElementById('inventory');
+            if (gameState.inventory.length === 0) {
+                inventory.innerHTML = '<span class="text-white text-sm opacity-70">Responda perguntas para coletar peças e chaves...</span>';
+            } else {
+                inventory.innerHTML = gameState.inventory.map(item => {
+                    const isKey = item.includes('🗝️');
+                    const className = isKey ? 'key-item' : 'puzzle-piece';
+                    return `<div class="${className}">${item}</div>`;
+                }).join('');
+            }
+        }
+
+        // Atualizar progresso
+        function updateProgress() {
+            const completedChests = gameState.openedChests.size;
+            const progress = (completedChests / 5) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = `${completedChests}/5 baús completados`;
+        }
+
+        // Adicionar ao diário
+        function addToDiary(message) {
+            const diary = document.getElementById('diary');
+            const entry = document.createElement('p');
+            entry.textContent = message;
+            entry.style.opacity = '0';
+            diary.appendChild(entry);
+            
+            // Animação de entrada
+            setTimeout(() => {
+                entry.style.transition = 'opacity 0.5s ease';
+                entry.style.opacity = '1';
+            }, 100);
+            
+            // Scroll para o final
+            diary.scrollTop = diary.scrollHeight;
+        }
+
+        // Toggle banco de informações
+        function toggleInfoBank() {
+            const modal = document.getElementById('info-modal');
+            modal.classList.toggle('hidden');
+        }
+
+        // Mostrar vitória
+        function showVictory() {
+            addToDiary(`🎉 PARABÉNS! Você escapou da câmara!`);
+            addToDiary(`🏆 Você completou todos os baús e aprendeu sobre educação sexual!`);
+            
+            // Efeito visual de vitória
+            document.body.style.background = 'linear-gradient(45deg, #4CAF50, #8BC34A, #CDDC39)';
+            document.body.style.animation = 'pulse 2s infinite';
+            
+            setTimeout(() => {
+                const victoryMessage = document.createElement('div');
+                victoryMessage.className = 'fixed inset-0 z-50 flex items-center justify-center puzzle-modal';
+                victoryMessage.innerHTML = `
+                    <div class="room-container rounded-lg p-8 text-center">
+                        <h2 class="text-4xl font-bold text-white mb-4">🎉 VITÓRIA! 🎉</h2>
+                        <p class="text-white text-lg mb-4">Você escapou da Câmara dos Baús Sequenciais!</p>
+                        <p class="text-white mb-4">Código correto: 12345</p>
+                        <p class="text-white mb-4">🧩 ${gameState.inventory.filter(item => item.includes('🧩')).length} peças coletadas</p>
+                        <p class="text-white mb-6">🗝️ ${gameState.inventory.filter(item => item.includes('🗝️')).length} chaves obtidas</p>
+                        <p class="text-white mb-6">Você dominou conhecimentos essenciais sobre educação sexual!</p>
+                        <button onclick="location.reload()" class="bg-green-600 hover:bg-green-700 text-white py-3 px-6 rounded-lg text-lg transition-colors">
+                            Jogar Novamente
+                        </button>
+                    </div>
+                `;
+                document.body.appendChild(victoryMessage);
+            }, 2000);
+        }
+
+        // Inicializar o vídeo introdutório
+        initIntroVideo();
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'994d38dd261f1433',t:'MTc2MTUxNTk4MC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
